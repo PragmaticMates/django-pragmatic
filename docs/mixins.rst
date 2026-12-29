@@ -109,6 +109,9 @@ created on successful deletion.
 On ``ProtectedError`` (related objects block deletion), the view redirects to
 ``get_failure_url()`` with a flash error.
 
+Custom logic belongs to ``delete()``: it runs for both ``POST`` and ``DELETE``
+requests. ``form_valid()``, where Django 4.0+ deletes the object, calls it.
+
 **Customisable attributes:**
 
 - ``title`` — page title (default: ``'Delete object'``)
