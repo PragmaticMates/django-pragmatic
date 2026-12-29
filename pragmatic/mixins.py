@@ -117,8 +117,13 @@ class DeleteObjectMixin(object):
     def get_success_url(self):
         return self.success_url
 
+    def form_valid(self, form):
+        """DeleteView of Django 4.0+ deletes the object here on POST and no longer calls delete()."""
+        return self.delete(self.request, *self.args, **self.kwargs)
+
     def delete(self, request, *args, **kwargs):
         self.object = self.get_object()
+        success_url = self.get_success_url()
         track_deleted_objects = getattr(settings, 'PRAGMATIC_TRACK_DELETED_OBJECTS', False)
 
         try:
@@ -126,7 +131,7 @@ class DeleteObjectMixin(object):
                 # prepare tracking data
                 content_type = ContentType.objects.get_for_model(self.object, for_concrete_model=False)
                 object_id = self.object.id
-                object_str = str(self.object)
+                object_str = str(self.object)[:DeletedObject._meta.get_field('object_str').max_length]
                 user = self.request.user
 
             # delete object
@@ -145,7 +150,7 @@ class DeleteObjectMixin(object):
                     user=user if user.is_authenticated else None
                 )
 
-            return HttpResponseRedirect(self.get_success_url())
+            return HttpResponseRedirect(success_url)
         except ProtectedError:
             if self.message_error:
                 messages.error(request, self.message_error)
