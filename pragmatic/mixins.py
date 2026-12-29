@@ -224,7 +224,7 @@ class PickadayFormMixin(object):
                 # convert date to datetime
                 date = datetime.datetime.combine(date, datetime.time(0, 0))
                 # convert from naive to aware (without pytz)
-                date = date.replace(tzinfo=timezone.utc)
+                date = date.replace(tzinfo=datetime.timezone.utc)
 
                 # convert from naive to aware (with pytz)
 #                import pytz

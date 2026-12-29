@@ -253,11 +253,8 @@ class temporary_disconnect_signal:
         else:
             lookup_key = (_make_id(self.receiver), _make_id(self.sender))
 
-        for index in range(len(self.signal.receivers)):
-            (r_key, _) = self.signal.receivers[index]
-            if r_key == lookup_key:
-                self.entered_connected = True
-                break
+        # entries are (lookup_key, receiver) and since Django 5.0 (lookup_key, receiver, is_async)
+        self.entered_connected = any(entry[0] == lookup_key for entry in self.signal.receivers)
 
         if self.entered_connected:
             self.signal.disconnect(
@@ -310,9 +307,9 @@ class disable_signals:
             self.stashed_signals[signal] = signal.receivers
 
             if self.disabled_receivers:
-                signal.receivers = [receiver for receiver in self.stashed_signals[signal] if receiver[-1]().__name__ not in self.disabled_receivers]
+                signal.receivers = [receiver for receiver in self.stashed_signals[signal] if receiver[1]().__name__ not in self.disabled_receivers]
             elif self.enabled_receivers:
-                signal.receivers = [receiver for receiver in self.stashed_signals[signal] if receiver[-1]().__name__ in self.enabled_receivers]
+                signal.receivers = [receiver for receiver in self.stashed_signals[signal] if receiver[1]().__name__ in self.enabled_receivers]
             else:
                 signal.receivers = []
 
