@@ -175,6 +175,10 @@ try:
     import mapwidgets
 
     class AutocompleteGooglePointFieldWidget(mapwidgets.GooglePointFieldWidget):
+        # read by django-map-widgets, removed from BaseGeometryWidget in Django 5.1
+        map_width = 600
+        map_height = 400
+
         @property
         def media(self):
             js = super().media._js + ["pragmatic/js/map-widget-utils.js", ]

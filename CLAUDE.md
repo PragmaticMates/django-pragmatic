@@ -15,8 +15,9 @@ pip install -e .
 # Build distribution
 python setup.py sdist
 
-# Run tests (no dedicated test suite — uses setup.py test via Travis CI)
-python setup.py test
+# Run tests (SQLite, no services needed)
+pip install -r requirements-test.txt
+pytest
 ```
 
 ## Architecture

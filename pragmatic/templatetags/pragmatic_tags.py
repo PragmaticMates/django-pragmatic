@@ -226,7 +226,7 @@ def filtered_values(filter, request_data):
 
                             choices_dict = None
                             if hasattr(choices, 'choices'):
-                                choices = choices.choices
+                                # iterate the iterator, its raw choices may be a callable since Django 5.0
                                 if isinstance(value, str):
                                     choices_dict = {str(key): val for key, val in choices}
 

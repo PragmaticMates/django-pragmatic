@@ -1,0 +1,7 @@
+pytest
+pytest-django
+Django>=4.2,<6.0
+django-filter
+python-pragmatic
+psycopg2-binary  # imported by django.contrib.postgres.fields
+requests  # imported by pragmatic.mixins
