@@ -34,9 +34,15 @@ and caches it.
             fields = ['price']
 
 The ``segment`` argument takes an ``'app_label.ModelName.field_name'`` string.
-On first use, it queries the database for ``min``, ``max``, and a count
-distribution across ``count`` equal-width buckets, then caches the result for
-24 hours (86 400 s).
+When a filterset builds its form, the filter reads ``min``, ``max`` and a count
+distribution across ``count`` equal-width buckets from the cache. Only when the
+cache is empty does it query the database, and it then caches the result for
+24 hours (86 400 s). Defining or importing the filterset touches neither the
+cache nor the database.
+
+While one request computes the segments, others do not repeat the queries: for
+up to ``segments_lock_timeout`` seconds (60) they show the slider with its
+declared range and without the distribution.
 
 .. note::
 
