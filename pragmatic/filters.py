@@ -57,17 +57,32 @@ class SliderFilter(django_filters.Filter):
     field_class = SliderField
     queryset_method = 'all'
     count = 20
+    # how long one request may take to compute the segments before another one may try
+    segments_lock_timeout = 60
+    _segments_initialised = False
 
     def __init__(self, *args, **kwargs):
-        segment = kwargs.pop('segment', None)
+        self.segment = kwargs.pop('segment', None)
         self.count = kwargs.pop('count', self.count)
         self.queryset_method = kwargs.pop('queryset_method', self.queryset_method)
         super().__init__(*args, **kwargs)
-
-        if segment:
-            self.init_segments(segment)
-
         self.lookup_expr = kwargs.get('lookup_expr', 'lte')
+
+    @property
+    def field(self):
+        # The segments are read when a filterset builds its form, not while its class is
+        # defined: importing a filterset needs neither the cache nor the database, and the
+        # range follows the cache instead of staying as it was when the process started.
+        # A filterset works on deep copies of its declared filters, so every request reads
+        # the cache once - the slow queries run only when it is empty (see get_segments).
+        field = super().field
+
+        if self.segment and not self._segments_initialised:
+            # set first: init_segments() itself reads self.field
+            self._segments_initialised = True
+            self.init_segments(self.segment)
+
+        return field
 
     def filter(self, qs, value):
         if value in EMPTY_VALUES:
@@ -135,6 +150,25 @@ class SliderFilter(django_filters.Filter):
         if saved_value is not None:
             return saved_value
 
+        # When the cache expires, several requests would run the slow queries at once: the
+        # first one computes them, the others show the slider without its distribution.
+        lock_key = segment_details['cache_key'] + '_lock'
+
+        try:
+            if not cache.add(lock_key, True, timeout=self.segments_lock_timeout, version=segment_details['cache_version']):
+                return {}
+        except ImproperlyConfigured:
+            pass
+
+        try:
+            return self.compute_segments(segment_details)
+        finally:
+            try:
+                cache.delete(lock_key, version=segment_details['cache_version'])
+            except ImproperlyConfigured:
+                pass
+
+    def compute_segments(self, segment_details):
         model_class = apps.get_model(app_label=segment_details['app_label'], model_name=segment_details['model_name'])
         field_name = segment_details['field_name']
 
